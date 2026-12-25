@@ -2,6 +2,30 @@
 
 [![ci](https://github.com/SuperInstance/qthe/actions/workflows/ci.yml/badge.svg)](https://github.com/SuperInstance/qthe/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
+## Install
+
+```sh
+cargo add qthe
+```
+
+or in Cargo.toml:
+
+```toml
+[dependencies]
+qthe = "2.0.0"
+```
+
+Latest release: **2.0.0** — [docs.rs](https://docs.rs/qthe) · [source](https://github.com/SuperInstance/qthe) · [version history](#version-history)
+
+## Version history
+
+| Version | Released | What changed |
+|---|---|---|
+| 2.0.0 | see crates.io | `Ask` counts each voice once. Before, a repeated answer counted twice, so do not use `Ask` from 1.0.0 or 1.0.1. |
+| 1.0.1 | 2026-12-25 | README only. |
+| 1.0.0 | 2026-12-25 | Released 2026-12-25. |
+
+
 **Votes that know when they are settled.**
 
 One byte holds a weight: six bits say how much, two bits say which way. **Ground** is nothing, **Attract** is for, **Repel** is against. And there is a fourth, the Looking Glass: **Abstain**, *not known yet*.
