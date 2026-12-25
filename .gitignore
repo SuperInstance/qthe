@@ -3,3 +3,7 @@ node_modules/
 *.log
 
 .wrangler/
+target/
+/c.txt
+/rust.txt
+/table

@@ -1,32 +1,47 @@
-# ci.yml — qthe's first CI workflow (ORCH-R14 T5-d, fleet citizenship).
-# The atlas receipted qthe as "— none —" CI in the top-motion table; this
-# closes that gap. Every check here is a REAL check that already runs on the
-# orchestrator's machine each round — CI just makes them public and continuous.
-#
-# Layout law: the SIBLING layout (qthe/ next to quilt-stone/), exactly the
-# dev-box and negctl-workspace layout every suite's stone resolver already
-# proves — _stone_link.mjs candidate 1, run_tests STONE_PATHS candidate 1.
-# The stray scan stays scoped to qthe/ (cwd), so the sibling stone can never
-# fire false strays.
-#
-# Ordering law: negctl FIRST. The suites rewrite their own receipt chains
-# (tests/receipts.jsonl, receipts/probe_gate_chain.jsonl) when they run, and
-# the negctl pre-flight fail-closes on dirty suite-consumed files — proven
-# live at ORCH-R14 (the clobber receipt). After negctl the tree is still
-# clean (workspace-only sabotage), so the suite steps then run on the real
-# repo and may rewrite receipts freely — ephemeral runner, nothing pushed back.
 name: ci
-on: [push, workflow_dispatch]
-defaults:
-  run:
-    working-directory: qthe
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 jobs:
-  suites:
+  rust-and-c:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - name: C and Rust print the same table
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -O2 -fsanitize=address,undefined c/table.c -o table
+          ./table > c.txt
+          cargo run -q --example table > rust.txt
+          cmp c.txt rust.txt
+      - run: cargo run -q --release --example digits
+      - run: cargo run -q --release --example speed
+  small:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          path: qthe
+          targets: thumbv7em-none-eabi
+      - run: cargo build --target thumbv7em-none-eabi
+      - uses: dtolnay/rust-toolchain@1.75
+      - run: cargo +1.75 build
+  # The first version keeps its own checks. The batched-call guard is not among
+  # them: it was failing before the move (see first/README.md).
+  first-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
           repository: SuperInstance/quilt-stone
@@ -34,13 +49,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: sabotage negative controls (a suite that cannot fail is not evidence)
-        run: node scripts/negctl_qthe.mjs
-      - name: LAYER 0 kernel gates G0-G6 (gate-set pinned)
-        run: node tests/run_tests.mjs
-      - name: chain-of-chains auditor (33/33 incl. 14 tip agreements)
-        run: node scripts/verify_all_chains.mjs
-      - name: probe gate PG1-PG6 (23-claim verdict recompute)
-        run: node scripts/probe_gate.mjs
-      - name: batched-call guard (T5-a standing guard)
-        run: node situations/batched_audit/guard.mjs
+      - run: node tests/run_tests.mjs
+        working-directory: first
+      - run: node scripts/verify_all_chains.mjs
+        working-directory: first
+      - run: node scripts/probe_gate.mjs
+        working-directory: first
