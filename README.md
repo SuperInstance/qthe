@@ -2,6 +2,29 @@
 
 [![ci](https://github.com/SuperInstance/qthe/actions/workflows/ci.yml/badge.svg)](https://github.com/SuperInstance/qthe/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
+## Install
+
+```sh
+cargo add qthe
+```
+
+or in Cargo.toml:
+
+```toml
+[dependencies]
+qthe = "1.0.1"
+```
+
+Latest release: **1.0.1** — [docs.rs](https://docs.rs/qthe) · [source](https://github.com/SuperInstance/qthe) · [version history](#version-history)
+
+## Version history
+
+| Version | Released | What changed |
+|---|---|---|
+| 1.0.1 | 2026-12-25 | Released 2026-12-25. |
+| 1.0.0 | 2026-12-25 | Released 2026-12-25. |
+
+
 **Votes that know when they are settled.**
 
 One byte holds a weight: six bits say how much, two bits say which way. **Ground** is nothing, **Attract** is for, **Repel** is against. And there is a fourth, the Looking Glass: **Abstain**, *not known yet*.
