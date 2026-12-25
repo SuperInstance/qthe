@@ -7,6 +7,8 @@ repo: qthe
 family: qthe
 
 provides:
+  - id: settled-votes
+    what: one-byte weights with a fourth state (not known yet); balance, doubt and a verdict that missing voices cannot change (src/, c/qthe.h). Everything below is the first version, in first/
   - id: qthe-kernel
     what: the 8-bit ternary substrate kernel — [tau:2][d:6] packing, Psi(tau) in {0,+1,-1,i}, Moore-8 tick, zero-dependency ESM (qthe.mjs, 249 lines)
   - id: wormhole-table

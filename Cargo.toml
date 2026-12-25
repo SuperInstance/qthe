@@ -1,0 +1,16 @@
+[package]
+name = "qthe"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.75"
+license = "MIT"
+description = "Votes that know when they are settled. One byte a weight, whole numbers only, and a fourth state that says: not known yet"
+repository = "https://github.com/SuperInstance/qthe"
+keywords = ["ternary", "voting", "missing-data", "no-std", "quantized"]
+categories = ["no-std", "algorithms", "embedded"]
+exclude = [".github", ".quilt", "first"]
+
+[dependencies]
+
+[profile.release]
+debug = false
