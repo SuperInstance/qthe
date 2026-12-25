@@ -25,6 +25,33 @@ assert_eq!(tally(&weights, &[Abstain, Attract, Repel]).verdict(), Abstain);
 qthe = { git = "https://github.com/SuperInstance/qthe" }
 ```
 
+### Asking as little as possible
+
+May this order ship? Some of the services that know are slow, and one is down.
+
+```rust
+use qthe::{Ask, Cell, Timbre::{Abstain, Attract, Repel}};
+
+let checks = ["payment", "stock", "address"];
+let weights = [Cell::signed(1); 3];
+let mut voices = [Abstain; 3];
+
+// All must say yes, so the balance has to rise above 2.
+let mut ask = Ask::new(&weights, &mut voices).with_bar(2);
+
+while let Some(who) = ask.next() {
+    let answer = match checks[who] {
+        "stock" => Repel,  // sold out
+        _ => Attract,
+    };
+    ask.hear(who, answer);
+}
+assert_eq!(ask.vote().verdict(), Repel);
+assert!(ask.missing().eq([2])); // the address was never asked for
+```
+
+An answer may come late, come twice or be corrected: `hear` it again. The latest counts, once.
+
 Whole numbers only, no allocation, no dependencies. In C it is one file: [`c/qthe.h`](c/qthe.h).
 
 ## What it can do
