@@ -34,3 +34,8 @@ mod vote;
 pub use ask::Ask;
 pub use cell::{Cell, Timbre};
 pub use vote::{tally, Vote};
+
+/// The examples in the README are tests too.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct Readme;

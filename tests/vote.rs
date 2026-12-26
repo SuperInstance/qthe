@@ -163,12 +163,11 @@ fn asking_stops_early_and_agrees() {
         let n = dice.below(12) as usize;
         let weights: Vec<Cell> = (0..n).map(|_| Cell(dice.below(256) as u8)).collect();
         // Weights that are known, so that asking everyone always settles it.
-        let weights: Vec<Cell> = weights
-            .iter()
-            .map(|w| Cell(if w.0 >= 192 { w.0 - 128 } else { w.0 }))
-            .collect();
+        let known = |w: &Cell| Cell(if w.0 >= 192 { w.0 - 128 } else { w.0 });
+        let weights: Vec<Cell> = weights.iter().map(known).collect();
         let voices: Vec<Timbre> = (0..n).map(|_| KNOWN[dice.below(3) as usize]).collect();
-        let mut ask = Ask::new(&weights);
+        let mut heard = vec![Abstain; n];
+        let mut ask = Ask::new(&weights, &mut heard);
         let mut asked = vec![false; n];
         let mut before = Cell::MOST;
         while let Some(who) = ask.next() {
@@ -178,10 +177,75 @@ fn asking_stops_early_and_agrees() {
             asked[who] = true;
             ask.hear(who, voices[who]);
         }
-        assert_eq!(ask.vote().verdict(), tally(&weights, &voices).verdict());
-        let heard: Vec<Timbre> = (0..n)
-            .map(|i| if asked[i] { voices[i] } else { Abstain })
-            .collect();
-        assert_eq!(ask.vote(), tally(&weights, &heard));
+        let vote = ask.vote();
+        assert_eq!(vote.verdict(), tally(&weights, &voices).verdict());
+        assert_eq!(vote, tally(&weights, &heard));
+    }
+}
+
+/// Answers that come late, twice, corrected, or are taken back: after each, the
+/// vote is the one that the present voices give. A tester found that an answer
+/// given twice was counted twice.
+#[test]
+fn every_answer_counts_once() {
+    let mut dice = Dice(99);
+    for _ in 0..500 {
+        let n = 1 + dice.below(8) as usize;
+        let weights: Vec<Cell> = (0..n).map(|_| Cell(dice.below(256) as u8)).collect();
+        let bar = dice.below(40) as i64 - 20;
+        let mut voices: Vec<Timbre> = (0..n).map(|_| dice.timbre()).collect();
+        let mut now = voices.clone();
+        let mut ask = Ask::new(&weights, &mut voices).with_bar(bar);
+        for _ in 0..30 {
+            let (who, voice) = (dice.below(n as u64) as usize, dice.timbre());
+            ask.hear(who, voice);
+            now[who] = voice;
+            if dice.below(3) == 0 {
+                let named = ask.next();
+                assert!(named.map_or(true, |i| now[i] == Abstain));
+            }
+            let right = tally(&weights, &now);
+            assert_eq!(
+                (ask.vote().net, ask.vote().doubt),
+                (right.net - bar, right.doubt)
+            );
+            let missing = |i: &usize| now[*i] == Abstain && weights[*i].times_anything();
+            assert!(ask.missing().eq((0..n).filter(missing)));
+        }
+    }
+}
+
+trait Matters {
+    fn times_anything(self) -> bool;
+}
+impl Matters for Cell {
+    fn times_anything(self) -> bool {
+        let mut vote = Vote::default();
+        vote.add(self, Abstain);
+        vote.doubt > 0
+    }
+}
+
+/// "All of them", for every number of checks up to 200 and every place of the
+/// one that says no.
+#[test]
+fn all_must_say_yes() {
+    for n in 1..=200usize {
+        let weights = vec![Cell::signed(1); n];
+        for no in 0..=n {
+            let mut voices = vec![Abstain; n];
+            let mut ask = Ask::new(&weights, &mut voices).with_bar(n as i64 - 1);
+            let mut asked = 0;
+            while let Some(who) = ask.next() {
+                ask.hear(who, if who == no { Repel } else { Attract });
+                asked += 1;
+            }
+            let (verdict, needed) = if no == n {
+                (Attract, n)
+            } else {
+                (Repel, no + 1)
+            };
+            assert_eq!((ask.vote().verdict(), asked), (verdict, needed));
+        }
     }
 }

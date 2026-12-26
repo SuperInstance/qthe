@@ -12,16 +12,17 @@ or in Cargo.toml:
 
 ```toml
 [dependencies]
-qthe = "1.0.1"
+qthe = "2.0.0"
 ```
 
-Latest release: **1.0.1** — [docs.rs](https://docs.rs/qthe) · [source](https://github.com/SuperInstance/qthe) · [version history](#version-history)
+Latest release: **2.0.0** — [docs.rs](https://docs.rs/qthe) · [source](https://github.com/SuperInstance/qthe) · [version history](#version-history)
 
 ## Version history
 
 | Version | Released | What changed |
 |---|---|---|
-| 1.0.1 | 2026-12-25 | Released 2026-12-25. |
+| 2.0.0 | see crates.io | `Ask` counts each voice once. Before, a repeated answer counted twice, so do not use `Ask` from 1.0.0 or 1.0.1. |
+| 1.0.1 | 2026-12-25 | README only. |
 | 1.0.0 | 2026-12-25 | Released 2026-12-25. |
 
 
@@ -47,6 +48,33 @@ assert_eq!(tally(&weights, &[Abstain, Attract, Repel]).verdict(), Abstain);
 [dependencies]
 qthe = { git = "https://github.com/SuperInstance/qthe" }
 ```
+
+### Asking as little as possible
+
+May this order ship? Some of the services that know are slow, and one is down.
+
+```rust
+use qthe::{Ask, Cell, Timbre::{Abstain, Attract, Repel}};
+
+let checks = ["payment", "stock", "address"];
+let weights = [Cell::signed(1); 3];
+let mut voices = [Abstain; 3];
+
+// All must say yes, so the balance has to rise above 2.
+let mut ask = Ask::new(&weights, &mut voices).with_bar(2);
+
+while let Some(who) = ask.next() {
+    let answer = match checks[who] {
+        "stock" => Repel,  // sold out
+        _ => Attract,
+    };
+    ask.hear(who, answer);
+}
+assert_eq!(ask.vote().verdict(), Repel);
+assert!(ask.missing().eq([2])); // the address was never asked for
+```
+
+An answer may come late, come twice or be corrected: `hear` it again. The latest counts, once.
 
 Whole numbers only, no allocation, no dependencies. In C it is one file: [`c/qthe.h`](c/qthe.h).
 
